@@ -45,3 +45,7 @@ target_link_libraries(Tappa05 PRIVATE SFML::Graphics SFML::Audio common)
 add_executable(Tappa06 Cartella-Tappa06/doukutsu.cpp Cartella-Tappa06/movement.cpp Cartella-Tappa06/textures.cpp Cartella-Tappa06/entity.cpp Cartella-Tappa06/bullet.cpp
   Cartella-Tappa06/sound.cpp Cartella-Tappa06/tiles.cpp)
 target_link_libraries(Tappa06 PRIVATE SFML::Graphics SFML::Audio common)
+
+add_executable(Tappa07 Cartella-Tappa07/doukutsu.cpp Cartella-Tappa07/movement.cpp Cartella-Tappa07/textures.cpp Cartella-Tappa07/entity.cpp Cartella-Tappa07/bullet.cpp
+  Cartella-Tappa07/sound.cpp Cartella-Tappa07/tiles.cpp)
+target_link_libraries(Tappa07 PRIVATE SFML::Graphics SFML::Audio common)
