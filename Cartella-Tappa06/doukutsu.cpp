@@ -42,7 +42,21 @@ void toggle_fullscreen(sf::RenderWindow& window, bool fullscreen, sf::ContextSet
 
 //resets the view to be centered on the player character
 void updateCamera(sf::RenderWindow& window, Entity& player){
-return;
+    sf::View view = window.getView();
+    view.setSize(viewSize);
+
+    const sf::Vector2f half = viewSize / 2.f;
+    float centerx = std::floor(player.pos.x);
+    float centery = std::floor(player.pos.y);
+
+    if(levelSize.x <= viewSize.x) centerx = levelSize.x/2.f;
+    else centerx = std::clamp(centerx, half.x, levelSize.x - half.x);
+    
+    if(levelSize.y <= viewSize.y) centery = levelSize.y/2.f;
+    else centery = std::clamp(centery, half.y, levelSize.y - half.y);    
+    
+    view.setCenter({centerx,centery});
+    window.setView(view);
 }
 
 //------------------------------------ Window/View ------------------------------------//
@@ -72,14 +86,13 @@ struct State
         player.hitbox.setFillColor(sf::Color::Blue);
         playerTexture = playerSheet;
         settings.antiAliasingLevel = 8;  
-        player.pos = levelSize/2.f;
-        player.hitbox.setPosition(player.pos);
     }
 
     void updatePlayer(float elapsed);
     void update(float elapsed, sf::RenderWindow& window);
     void drawFrame(sf::RenderWindow& window);
     void restart();
+    bool loadLevel(int warp);
 };
 
 void State::updatePlayer(float elapsed){
@@ -97,22 +110,59 @@ void State::update(float elapsed, sf::RenderWindow& window){
     if(paused) {
         return;
     }
+    if(player.turnBack && level.evaluateType(std::floor(player.pos.x/16.f),std::floor(player.pos.y/16.f))==TileType::Door)
+    {
+        loadLevel(level.levelWarp);
+    }
     updatePlayer(elapsed);
-    updateBullets(player, bullets, elapsed);
-    updateCamera(window, player);
+    updateBullets(player, bullets, elapsed, level);
 }
 
 void State::drawFrame(sf::RenderWindow& window){ 
-    //going for the background
+    updateCamera(window, player);
+    //background
     window.draw(level.decorationLevelSprites);
     window.draw(level.solidLevelSprites);
-    //going for the background
+    //background
     window.draw(player.hitbox);
     window.draw(player.gunSprite);
     window.draw(player.charSprite);
     drawBullets(window, bullets, playerTexture);
 };
 
+bool State::loadLevel(int warp){
+    Level newLevel;
+    newLevel.spawnPoint = levelData[warp].levelSpawnPoint;
+    std::string solidPath = levelData[warp].levelSolid;
+    std::string decoPath = levelData[warp].levelDeco; 
+
+    std::vector<int> levelDeco, levelSolid;
+    TileMap mapDeco, mapSolid;
+    
+    unsigned width, height;
+    if(!loadCsvLevel(decoPath, levelDeco, width, height))
+        return false;
+    newLevel.decorationLevelIDs = levelDeco;
+    if(!loadCsvLevel(solidPath, levelSolid, width, height))
+        return false;
+    newLevel.solidLevelIDs = levelSolid;
+    // create the tilemap from the level definition
+    
+    if (!mapDeco.load(CaveSheet, {16, 16}, levelDeco.data(), width, height))
+        return -1;
+    newLevel.decorationLevelSprites = mapDeco;
+    if (!mapSolid.load(CaveSheet, {16, 16}, levelSolid.data(), width, height))
+        return -1;
+    newLevel.solidLevelSprites = mapSolid;
+    newLevel.width = width;
+    newLevel.height = height;
+    levelSize = {width*16.f, height*16.f};
+    level = newLevel;
+    player.pos = level.spawnPoint;
+    player.hitbox.setPosition(player.pos);
+    level.levelWarp = (warp+1) %2; 
+    return true;
+}
 //------------------------------------ State------------------------------------//
 
 //------------------------------------ Events------------------------------------//
@@ -175,14 +225,6 @@ void handle (const sf::Event::KeyPressed& key, State& state, sf::RenderWindow& w
         case sf::Keyboard::Scancode::Semicolon ://Special 2
             state.player.special2 = true;
             break;
-        
-        //DELETE THIS, TRYING TO MOVE VIEWPORT WORLD AND WINDOW
-        case sf::Keyboard::Scancode::U : 
-            view = window.getView();
-            view.setCenter({view.getCenter().x+1,view.getCenter().y+1});
-            window.setView(view);
-            break;
-            
         default:
             break;
     }
@@ -214,7 +256,7 @@ void handle (const sf::Event::KeyReleased Key, State& state, sf::RenderWindow& w
             break;
 
         //Action Buttons
-        case sf::Keyboard::Scancode::J ://Jump
+        case sf::Keyboard::Scancode::J ://Shoot
             state.player.shooting = false;
             break;
         case sf::Keyboard::Scancode::K ://Jump
@@ -233,6 +275,10 @@ void handle (const sf::Event::FocusLost Focus, State& state, sf::RenderWindow& w
     state.paused = true;
 }
 
+void handle (const sf::Event::FocusGained Focus, State& state, sf::RenderWindow& window){
+    state.paused = false;
+}
+
 
 //------------------------------------ Events ------------------------------------//
 
@@ -245,49 +291,20 @@ int main(){
 
     //Load Textures
     sf::Texture playerTexture;
-    if(!playerTexture.loadFromFile(quoteTexturePath)){
-        std::cout << "Image Failed to load" << std::endl;
-    }
+    if(!playerTexture.loadFromFile(quoteTexturePath))return-1;
 
     //set sound volume
     sounds::jumpSound.setVolume(20.f);
     sounds::walkSound.setVolume(20.f);
     sounds::PSSound.setVolume(5.f);
 
-    //------------------------------------ background try ------------------------------------//
-    // define the level with an array of tile indices
-    std::vector<int> levelDeco, levelSolid;
-    TileMap mapDeco, mapSolid;
-    Level level;
-    unsigned width, height;
-    if(!loadCsvLevel("./../Cartella-risorse/Cave Story TileMaps/FirstCave_DecorationLayer.csv", levelDeco, width, height))
-        return-1;
-    level.decorationLevelIDs = levelDeco;
-    if(!loadCsvLevel("./../Cartella-risorse/Cave Story TileMaps/FirstCave_SolidBlocksLayer.csv", levelSolid, width, height))
-        return-1;
-    level.solidLevelIDs = levelSolid;
-    // create the tilemap from the level definition
-    
-    if (!mapDeco.load("./../Cartella-risorse/Cave Story - Backgrounds - First Cave.png", {16, 16}, levelDeco.data(), width, height))
-        return -1;
-    level.decorationLevelSprites = mapDeco;
-    if (!mapSolid.load("./../Cartella-risorse/Cave Story - Backgrounds - First Cave.png", {16, 16}, levelSolid.data(), width, height))
-        return -1;
-    level.solidLevelSprites = mapSolid;
-    level.width = width;
-    level.height = height;
-    levelSize = {width*16.f, height*16.f};
-    //------------------------------------ background try ------------------------------------//
-
     State state(playerTexture);
-    state.level = level;
-
+    
+    state.loadLevel(0);
+    
     sf::RenderWindow window;
-
-   
     
     toggle_fullscreen(window, state.fullscreen,state.settings);
-
     clock.restart();
 
     //Loop

@@ -29,11 +29,11 @@ void spawnBullet(std::vector<Bullet>& bullets, Entity& shooter){
     sounds::PSSound.play();
 }
 
-void updateBullets(Entity& shooter, std::vector<Bullet>& bullets, float elapsed){
+void updateBullets(Entity& shooter, std::vector<Bullet>& bullets, float elapsed, Level& level){
     for(size_t cur = 0 ; cur < bullets.size();){
         bullets[cur].pos += bullets[cur].vel*elapsed;
         bullets[cur].life -= elapsed;
-        if(bullets[cur].life <= 0.f){
+        if(bullets[cur].life <= 0.f||level.isSolid(std::floor(bullets[cur].pos.x/16.f),std::floor(bullets[cur].pos.y/16.f))){
             bullets.erase(bullets.begin()+cur);
         }
         else cur++;

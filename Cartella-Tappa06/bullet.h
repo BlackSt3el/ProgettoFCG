@@ -21,5 +21,5 @@ struct Bullet{
 };
 
 void spawnBullet(std::vector<Bullet>& bullets, Entity& shooter);
-void updateBullets(Entity& shooter,std::vector<Bullet>& bullets, float elapsed);
+void updateBullets(Entity& shooter,std::vector<Bullet>& bullets, float elapsed, Level& level);
 void drawBullets(sf::RenderWindow& window, std::vector<Bullet>& bullets, sf::Texture& texture);

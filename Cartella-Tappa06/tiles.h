@@ -12,7 +12,9 @@ enum class TileType {
     
     SlopeRightBottom, SlopeRightTop, SlopeLeftBottom, SlopeLeftTop,
 
-    CeilRightBottom, CeilRightTop, CeilLeftBottom, CeilLeftTop
+    CeilRightBottom, CeilRightTop, CeilLeftBottom, CeilLeftTop,
+
+    Door
 };
 
 inline bool isFloorSlope(TileType t){return t >= TileType::SlopeRightBottom&&t <= TileType::SlopeLeftTop;}
@@ -93,12 +95,17 @@ struct Level
     TileMap solidLevelSprites;
     TileMap decorationLevelSprites;
     int width = 0, height = 0;
+    int levelWarp = 0;//which level the warp warps to
+    sf::Vector2f spawnPoint;
     //Converts 1D array coordinates into 2D array coordinates and checks if tile should be solid or not
     TileType evaluateType(int tx, int ty){
         if(tx<0 || ty<0 || tx >= width || ty>= height)return TileType::Empty;
         unsigned index = ty*width + tx;
         int TileID = solidLevelIDs[index]; 
-        
+
+        //Special Tiles
+        if(decorationLevelIDs[index]==26)return TileType::Door;
+
         //Ceiling slope tiles
         if(TileID==3)return TileType::CeilLeftTop;
         if(TileID==2)return TileType::CeilLeftBottom;
